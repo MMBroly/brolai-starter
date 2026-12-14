@@ -66,3 +66,13 @@ def test_load_custom_model_from_dotted_module(monkeypatch):
     monkeypatch.setitem(sys.modules, "adapters.custom", module)
 
     assert isinstance(load_model("adapters.custom:CustomModel"), CustomModel)
+
+
+def test_legacy_adapter_handles_normal_chat(monkeypatch):
+    class LegacyModel(Model):
+        async def reply(self, system, text):
+            return f"Legacy: {text}"
+
+    monkeypatch.setattr(features, "_model", LegacyModel)
+    reply = asyncio.run(features.dispatch(Context(1, 2, None, "hello there")))
+    assert reply == "Legacy: hello there"
