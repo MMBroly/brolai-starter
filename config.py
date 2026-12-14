@@ -12,6 +12,9 @@ class Config:
     allowed_guild_ids: frozenset[int]
     dms_enabled: bool
     max_input_chars: int
+    db_path: str = "starter.db"
+    max_images: int = 5
+    max_image_bytes: int = 8 * 1024 * 1024
 
 
 def _read_env(path: Path) -> dict[str, str]:
@@ -53,6 +56,11 @@ def get_config() -> Config:
     if any(guild_id < 1 for guild_id in allowed_guild_ids):
         raise ValueError("ALLOWED_GUILD_IDS must contain positive integers")
 
+    max_images = int(values.get("MAX_IMAGES", Config.max_images))
+    max_image_bytes = int(values.get("MAX_IMAGE_BYTES", Config.max_image_bytes))
+    if max_images < 1 or max_image_bytes < 1:
+        raise ValueError("MAX_IMAGES and MAX_IMAGE_BYTES must be positive")
+
     return Config(
         discord_token=values.get("DISCORD_TOKEN", ""),
         model=values.get("MODEL", "model:EchoModel"),
@@ -60,4 +68,7 @@ def get_config() -> Config:
         allowed_guild_ids=allowed_guild_ids,
         dms_enabled=dms_enabled == "true",
         max_input_chars=max_input_chars,
+        db_path=values.get("DB_PATH", Config.db_path),
+        max_images=max_images,
+        max_image_bytes=max_image_bytes,
     )

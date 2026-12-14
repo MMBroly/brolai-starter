@@ -1,15 +1,28 @@
 from abc import ABC, abstractmethod
+from collections.abc import Sequence
+from dataclasses import dataclass
 from importlib import import_module
+
+
+@dataclass(frozen=True)
+class Image:
+    data: bytes
+    mime: str
+
+
+ECHO_IMAGE_REPLY = "The echo model cannot read images. Configure a real model with image support."
 
 
 class Model(ABC):
     @abstractmethod
-    async def reply(self, system: str, text: str) -> str:
-        """Generate a reply using the system prompt and user text."""
+    async def reply(self, system: str, text: str, images: Sequence[Image] = ()) -> str:
+        """Generate a reply using the system prompt, user text, and optional images."""
 
 
 class EchoModel(Model):
-    async def reply(self, system: str, text: str) -> str:
+    async def reply(self, system: str, text: str, images: Sequence[Image] = ()) -> str:
+        if images:
+            return ECHO_IMAGE_REPLY
         return f"No real model is configured.\n{text}"
 
 

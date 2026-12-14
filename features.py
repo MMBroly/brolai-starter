@@ -5,7 +5,7 @@ from pathlib import Path
 import re
 
 from config import get_config
-from model import Model, load_model
+from model import Image, Model, load_model
 
 
 @dataclass(frozen=True)
@@ -14,6 +14,8 @@ class Context:
     channel_id: int
     guild_id: int | None
     text: str
+    images: tuple[Image, ...] = ()
+    is_admin: bool = False
 
 
 Handler = Callable[[Context], Awaitable[str | None]]
@@ -44,9 +46,15 @@ async def dispatch(ctx: Context) -> str:
 
     system = Path(__file__).with_name("system_prompt.txt").read_text(encoding="utf-8")
     system = system.replace("{bot_name}", get_config().bot_name)
+    if ctx.images:
+        return await _model().reply(system, ctx.text, images=ctx.images)
     return await _model().reply(system, ctx.text)
 
 
 @feature(r"^ping$")
 async def ping(ctx: Context) -> str:
     return "pong"
+
+
+# Import built-in handlers after the feature API is defined.
+import leaderboard

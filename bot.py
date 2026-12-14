@@ -3,6 +3,7 @@ import re
 
 import discord
 
+from attachments import AttachmentError, download_images
 from config import Config, get_config
 from features import Context, dispatch
 
@@ -42,16 +43,26 @@ class StarterClient(discord.Client):
         if not text or text == message.content.strip():
             return
 
-        ctx = Context(
-            user_id=message.author.id,
-            channel_id=message.channel.id,
-            guild_id=guild_id,
-            text=text[:self.config.max_input_chars],
-        )
+        attachments = getattr(message, "attachments", ())
+        permissions = getattr(message.author, "guild_permissions", None)
         try:
+            images = await download_images(attachments, self.config)
+            ctx = Context(
+                user_id=message.author.id,
+                channel_id=message.channel.id,
+                guild_id=guild_id,
+                text=text[:self.config.max_input_chars],
+                images=images,
+                is_admin=bool(guild_id is not None and permissions and permissions.manage_guild),
+            )
             reply = await dispatch(ctx)
+        except AttachmentError as error:
+            reply = str(error)
         except Exception:
-            logger.exception("Could not generate a reply")
+            if attachments:
+                logger.error("Could not process a message with attachments")
+            else:
+                logger.exception("Could not generate a reply")
             reply = "Something went wrong."
 
         if reply:
