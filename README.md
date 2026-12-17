@@ -1,4 +1,4 @@
-# Discord bot starter
+# BrolAI starter
 
 Turn ranking and results screenshots into server leaderboards. Mention the bot with a screenshot to save scores, or ask it to show a board. The starter also supports chat through the model adapter you configure and comes with a ping command and an echo model.
 
